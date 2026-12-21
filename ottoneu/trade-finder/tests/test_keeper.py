@@ -49,3 +49,9 @@ def test_ceiling_is_upside_over_own_baseline():
     # the ceiling adds only the dollar gain from the 80th-percentile season over the median one
     c = ceiling_value(r, f, 0.330, 0.346)
     assert abs(c - (13.4 + (772 * (0.346 / 0.330) ** 2 - 772) / 20.0)) < 1e-6
+
+def test_curve_keeps_rising_past_top_projection(players):
+    f = fit_pts_to_dollars(players)
+    for role in ("H", "SP"):
+        top = players[players.role == role].pts.max()
+        assert f(top * 1.15, role) > f(top, role) + 1.0

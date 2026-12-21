@@ -100,11 +100,17 @@ def fit_pts_to_dollars(players: pd.DataFrame):
     fits = {}
     for role in ("H", "SP", "RP"):
         d = players[(players.role == role) & (players.pts > 0) & players.model.notna()].sort_values("pts")
+        x = d.pts.to_numpy(float)
         y = isotonic_regression(d.model.to_numpy(float)).x
-        fits[role] = (d.pts.to_numpy(float), y)
+        # Past the top projection the isotonic fit is flat; extend it with the $/pt slope of the top 15%.
+        top = x >= np.quantile(x, 0.85)
+        slope = max(float(np.polyfit(x[top], d.model.to_numpy(float)[top], 1)[0]), 0.0)
+        fits[role] = (x, y, slope)
 
     def f(pts: float, role: str) -> float:
-        x, y = fits[role]
+        x, y, slope = fits[role]
+        if pts > x[-1]:
+            return float(y[-1] + slope * (pts - x[-1]))
         return float(np.interp(pts, x, y))
 
     return f

@@ -1,0 +1,5 @@
+.venv/
+tools/
+data/raw/
+__pycache__/
+.superpowers/

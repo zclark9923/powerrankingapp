@@ -1,0 +1,432 @@
+<title>Ottoneu Trade Desk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: control bar on top, steering panel beside the deal list on wide screens, stacked on phones. Same scoreboard-green family as the player values page. */
+:root{
+  --bg:#f3f5f2; --surface:#ffffff; --fg:#17201b; --muted:#5b6760; --line:#d9dfd9;
+  --accent:#0f6b45; --accent-soft:#dcefe4; --warn:#a2541a; --warn-soft:#f6e5d6; --chip:#eaeeea;
+  --good:#0f6b45; --bad:#a3302a; --bad-soft:#f6dedc; --mid:#8a6a12; --mid-soft:#f4ecd2;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111613; --surface:#18201b; --fg:#e4ebe6; --muted:#98a59c; --line:#2b352f;
+  --accent:#4cc38a; --accent-soft:#183528; --warn:#e2a067; --warn-soft:#3a2a1c; --chip:#232c26;
+  --good:#4cc38a; --bad:#ef8a80; --bad-soft:#3b201e; --mid:#e0c062; --mid-soft:#352e18; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111613; --surface:#18201b; --fg:#e4ebe6; --muted:#98a59c; --line:#2b352f;
+  --accent:#4cc38a; --accent-soft:#183528; --warn:#e2a067; --warn-soft:#3a2a1c; --chip:#232c26;
+  --good:#4cc38a; --bad:#ef8a80; --bad-soft:#3b201e; --mid:#e0c062; --mid-soft:#352e18; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 56px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-transform:uppercase;letter-spacing:.01em;text-wrap:balance}
+h1{font-size:clamp(2rem,5vw,3rem)} h2{font-size:1.4rem} h3{font-size:1.1rem}
+p{margin:0;max-width:75ch}
+.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.ver{display:flex;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:.78rem}
+.ver span{background:var(--chip);border-radius:4px;padding:2px 8px}
+.muted{color:var(--muted)} .small{font-size:.85rem}
+nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+nav.tabs a{font-family:var(--display);text-transform:uppercase;font-size:1.05rem;letter-spacing:.03em;color:var(--muted);text-decoration:none;padding:8px 14px;border-bottom:3px solid transparent}
+nav.tabs a[aria-current="page"]{color:var(--fg);border-color:var(--accent)}
+nav.tabs a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field>label,.lbl{font-family:var(--mono);font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+select,input[type=number],input[type=search]{font:inherit;font-size:.9rem;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);max-width:100%}
+input[type=number]{width:6.5rem}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:inherit;font-size:.88rem;border:0;background:var(--surface);color:var(--fg);padding:7px 12px;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--surface)}
+button{font:inherit}
+.btn{font-size:.85rem;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:6px;padding:6px 10px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.layout{grid-template-columns:1fr}}
+aside.steer{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:14px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+@media (max-width:860px){aside.steer{position:static}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;border-radius:999px;padding:2px 4px 2px 10px;background:var(--chip)}
+.chip.lock{background:var(--accent-soft)} .chip.ex{background:var(--bad-soft)}
+.chip button{border:0;background:transparent;color:inherit;cursor:pointer;padding:0 6px;font-size:.9rem}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.slider{display:grid;grid-template-columns:5.5rem 1fr 2.2rem;gap:8px;align-items:center;font-size:.85rem}
+.slider input{width:100%;accent-color:var(--accent)}
+.slider output{font-family:var(--mono);font-size:.78rem;text-align:right}
+#status{font-size:.88rem;color:var(--muted)}
+.deals{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card-h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.partner{font-family:var(--display);font-size:1.15rem;text-transform:uppercase;letter-spacing:.02em}
+.pill{font-family:var(--mono);font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;border-radius:4px;padding:2px 8px}
+.pill.likely{background:var(--accent-soft);color:var(--good)} .pill.possible{background:var(--mid-soft);color:var(--mid)} .pill.long{background:var(--bad-soft);color:var(--bad)}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:560px){.sides{grid-template-columns:1fr}}
+.side{display:flex;flex-direction:column;gap:4px;min-width:0}
+.pl{display:flex;justify-content:space-between;gap:8px;font-size:.9rem;align-items:baseline}
+.pl .nm{min-width:0;overflow-wrap:anywhere}
+.pos{font-family:var(--mono);font-size:.68rem;background:var(--chip);border-radius:4px;padding:1px 5px;margin-left:4px;white-space:nowrap}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:.82rem;white-space:nowrap}
+.flag{font-family:var(--mono);font-size:.64rem;color:var(--warn)}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;border-top:1px solid var(--line);padding-top:10px}
+@media (max-width:560px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.m{display:flex;flex-direction:column;gap:2px;min-width:0}
+.m b{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:.95rem;font-weight:600}
+.pos-v{color:var(--good)} .neg-v{color:var(--bad)}
+.why{font-size:.9rem}
+.loan{font-size:.84rem;color:var(--warn)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.detail{border-top:1px dashed var(--line);padding-top:10px;display:flex;flex-direction:column;gap:12px}
+.tscroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.84rem}
+th,td{padding:5px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-family:var(--mono);font-size:.66rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+tr.hole td{background:var(--bad-soft)}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:8px;padding:28px;text-align:center;color:var(--muted)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:700px){.two{grid-template-columns:1fr}}
+.picklist{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+.picklist label{display:flex;gap:8px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--line);font-size:.86rem;cursor:pointer}
+.reasons{color:var(--bad);font-size:.9rem}
+details.how summary{cursor:pointer;font-weight:600}
+details.how ul{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:.9rem;max-width:80ch}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:10px">
+    <div class="eyebrow">League 1762 · SABR Points H2H · offseason trade finder</div>
+    <h1>Trade Desk</h1>
+    <div class="ver"><span id="vtag">Values —</span><span id="btag">Built —</span><span>Cap $400 · 10 GS/week</span></div>
+    <p class="muted">Suggests trades that look fair on surplus, add lineup points for both teams, and fit what the other manager needs and tends to pay for. Player values come from the salary model and the 2027 projections; nothing on this page changes them.</p>
+  </header>
+
+  <nav class="tabs" aria-label="Views">
+    <a href="#finder" data-view="finder">Find trades</a>
+    <a href="#teams" data-view="teams">Team needs</a>
+    <a href="#check" data-view="check">Check a trade</a>
+    <a href="#how" data-view="how">How it works</a>
+  </nav>
+
+  <!-- FINDER -->
+  <section id="v-finder" class="view" style="display:flex;flex-direction:column;gap:16px">
+    <div class="bar">
+      <div class="field"><label for="runAs">Run as</label><select id="runAs"></select></div>
+      <div class="field"><label for="partner">Partner</label><select id="partner"><option value="">All teams</option></select></div>
+      <div class="field"><span class="lbl" id="modeLbl">Mode</span>
+        <div class="seg" role="group" aria-labelledby="modeLbl" id="mode">
+          <button type="button" data-mode="balanced" aria-pressed="true">Balanced</button>
+          <button type="button" data-mode="shed" aria-pressed="false">Shed salary</button>
+          <button type="button" data-mode="take" aria-pressed="false">Take on salary</button>
+          <button type="button" data-mode="position" aria-pressed="false">Position hunt</button>
+        </div></div>
+      <div class="field" id="posField" hidden><label for="position">Position</label>
+        <select id="position"><option>C</option><option>1B</option><option>2B</option><option>SS</option><option>3B</option><option>OF</option><option>SP</option><option>RP</option></select></div>
+      <div class="field"><label for="maxSide">Max per side</label><select id="maxSide"><option value="1">1</option><option value="2" selected>2</option><option value="3">3 (slower)</option></select></div>
+      <button type="button" class="btn primary" id="go">Find trades</button>
+    </div>
+
+    <div class="layout">
+      <aside class="steer" aria-label="Steer the suggestions">
+        <h3>Steer</h3>
+        <div class="field"><label for="pickPlayer">Player</label>
+          <select id="pickPlayer"></select>
+          <div class="row"><button type="button" class="btn" id="addLock">Must include</button><button type="button" class="btn" id="addEx">Leave out</button></div>
+        </div>
+        <div class="chips" id="chips"></div>
+        <div class="field"><span class="lbl">Your salary change ($)</span>
+          <div class="row"><input type="number" id="salLo" placeholder="min" step="1" aria-label="Minimum salary change"><span class="muted">to</span><input type="number" id="salHi" placeholder="max" step="1" aria-label="Maximum salary change"></div></div>
+        <div class="field"><label for="minPts">Min points gain for you</label><input type="number" id="minPts" placeholder="e.g. 0" step="10"></div>
+        <div class="field"><label for="maxGive">Max value you give ($)</label><input type="number" id="maxGive" placeholder="e.g. 40" step="1"></div>
+        <div class="field"><span class="lbl">What matters most</span>
+          <div class="slider"><label for="w-surplus">Surplus</label><input type="range" id="w-surplus" min="0" max="2" step="0.25" value="1"><output for="w-surplus">1</output></div>
+          <div class="slider"><label for="w-keeper">Keeper value</label><input type="range" id="w-keeper" min="0" max="2" step="0.25" value="1"><output for="w-keeper">1</output></div>
+          <div class="slider"><label for="w-pts">Points</label><input type="range" id="w-pts" min="0" max="2" step="0.25" value="1"><output for="w-pts">1</output></div>
+          <div class="slider"><label for="w-salary">Salary</label><input type="range" id="w-salary" min="0" max="2" step="0.25" value="1"><output for="w-salary">1</output></div>
+          <div class="slider"><label for="w-accept">They'd accept</label><input type="range" id="w-accept" min="0" max="2" step="0.25" value="1"><output for="w-accept">1</output></div>
+        </div>
+        <button type="button" class="btn" id="reset">Clear steering</button>
+      </aside>
+      <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+        <div id="status" role="status">Loading…</div>
+        <div class="deals" id="deals"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEAMS -->
+  <section id="v-teams" class="view" hidden>
+    <div class="panel">
+      <div class="row"><div class="field"><label for="teamPick">Team</label><select id="teamPick"></select></div></div>
+      <div class="two">
+        <div style="display:flex;flex-direction:column;gap:8px;min-width:0"><h3>Lineup strength by slot</h3>
+          <p class="small muted">Projected 2027 points per lineup slot against the league median. Red rows are holes (5%+ below median).</p>
+          <div class="tscroll"><table id="slotTable"></table></div></div>
+        <div style="display:flex;flex-direction:column;gap:8px;min-width:0"><h3>What this manager pays for</h3>
+          <p class="small muted">How their buys priced against market (Last 10) for each player type, shrunk toward the league norm. +10% means they paid about 10% more than market for that type.</p>
+          <div class="tscroll"><table id="tasteTable"></table></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHECK -->
+  <section id="v-check" class="view" hidden>
+    <div class="panel">
+      <div class="row">
+        <div class="field"><label for="cA">Your team</label><select id="cA"></select></div>
+        <div class="field"><label for="cB">Partner</label><select id="cB"></select></div>
+        <div class="field"><label for="cLoan">Loan ($, + = you absorb)</label><input type="number" id="cLoan" value="0" step="5"></div>
+      </div>
+      <div class="two">
+        <div class="field"><span class="lbl">You send</span><div class="picklist" id="cGive"></div></div>
+        <div class="field"><span class="lbl">You get</span><div class="picklist" id="cGet"></div></div>
+      </div>
+      <div id="cOut"></div>
+    </div>
+  </section>
+
+  <!-- HOW -->
+  <section id="v-how" class="view" hidden>
+    <div class="panel">
+      <details class="how" open><summary>How suggestions are built</summary><ul>
+        <li><b>Value:</b> each player's trust value from the salary model (v<span class="vnum"></span>). Surplus = value − 2027 salary.</li>
+        <li><b>Keeper value:</b> this year's surplus plus the next two years, discounted 15% a year. Value moves with an age curve fitted on five years of Ottoneu average salaries. Salary rises $2 a year plus expected arbitration (each team takes about $25 a year, spread over its best contracts). A year only counts while the player is worth more than his salary.</li>
+        <li><b>Looks fair:</b> the keeper value each side gives up is within $4 or 15% of the value moved, whichever is larger. Balanced mode tightens this to half that.</li>
+        <li><b>Lineup points:</b> each team's best 2027 lineup (C, 1B, 2B, SS, 3B, MI, 5 OF, Util, 5 SP, 5 RP). Hitters count per game, starters per start under the 10-start weekly cap, empty time at replacement (4.6 pts/G, 22.2 pts/GS, 352 per RP).</li>
+        <li><b>Cap:</b> each team must fit the players it would keep (positive keeper value or starters) under $400 and 40 players. A loan in $5 steps is added when that is the only problem.</li>
+        <li><b>They'd accept:</b> points the partner gains, holes it fills, the upside of what they get (Steamer's 80th-percentile season), scarce positions and cheap control, weighted by what that manager has paid for, minus how far from even the surplus is.</li>
+        <li><b>Not included yet:</b> prospects with no MLB stats who are missing from the December league export, and Ohtani.</li>
+      </ul></details>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import { makeContext, search, evaluate, defaultSteer, SLOTS } from './engine.js';
+
+const $ = id => document.getElementById(id);
+const money = v => (v < 0 ? '−$' : '$') + Math.abs(v).toFixed(1);
+const signed = (v, unit = '') => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(unit === 'pts' ? 0 : 1) + (unit ? ' ' + unit : '');
+const sgnMoney = v => (v > 0 ? '+$' : v < 0 ? '−$' : '$') + Math.abs(v).toFixed(1);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const DEFAULT_TEAM = 'Even Baked Alaska';
+
+let ctx, data, state = { mode: 'balanced', steer: defaultSteer(), results: [], open: new Set() };
+
+function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+function recall(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
+
+function acceptPill(a) {
+  if (a >= 0.5) return '<span class="pill likely">Likely yes</span>';
+  if (a >= -0.3) return '<span class="pill possible">Worth asking</span>';
+  return '<span class="pill long">Long shot</span>';
+}
+
+function playerLine(p) {
+  const flags = p.projLight ? ' <span class="flag">no projection</span>' : '';
+  return `<div class="pl"><span class="nm">${esc(p.name)}<span class="pos">${esc(p.pos.join('/'))}</span>${flags}</span><span class="num">${money(p.salary)} · keep ${sgnMoney(p.keeper)}</span></div>`;
+}
+
+function slotTable(before, after, team) {
+  const rows = ['C', '1B', '2B', 'SS', '3B', 'MI', 'OF', 'Util', 'SP', 'RP'].map(k => {
+    const b = before.bySlot[k], a = after.bySlot[k], d = a - b;
+    const hole = (ctx.holes[team] || []).includes(k);
+    return `<tr class="${hole ? 'hole' : ''}"><td>${k}</td><td class="n">${b.toFixed(0)}</td><td class="n">${a.toFixed(0)}</td><td class="n ${d > 0.5 ? 'pos-v' : d < -0.5 ? 'neg-v' : ''}">${signed(d, 'pts')}</td></tr>`;
+  }).join('');
+  return `<table><thead><tr><th>Slot</th><th class="n">Before</th><th class="n">After</th><th class="n">Change</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function pathTable(players) {
+  const rows = players.map(p => `<tr><td>${esc(p.name)}</td><td class="n">${p.age}</td><td class="n">${money(p.trust)}</td><td class="n">${money(p.ceiling)}</td>${p.path.map(y => `<td class="n">${money(y.value)} / ${money(y.salary)}</td>`).join('')}<td class="n">${sgnMoney(p.keeper)}</td></tr>`).join('');
+  return `<table><thead><tr><th>Player</th><th class="n">Age</th><th class="n">Value</th><th class="n">Ceiling</th><th class="n">2027 val/sal</th><th class="n">2028</th><th class="n">2029</th><th class="n">Keeper</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function dealCard(e, i, withActions = true) {
+  const give = e.deal.give.map(id => ctx.byId.get(id)), get = e.deal.get.map(id => ctx.byId.get(id));
+  const loan = e.deal.loan || 0;
+  const loanTxt = loan ? `<div class="loan">Includes a $${Math.abs(loan)} cap loan: ${loan > 0 ? 'you absorb' : esc(e.deal.to) + ' absorbs'} $${Math.abs(loan)} of salary this season.</div>` : '';
+  const open = state.open.has(i);
+  const cls = v => v > 0.05 ? 'pos-v' : v < -0.05 ? 'neg-v' : '';
+  return `<article class="card">
+    <div class="card-h"><span class="partner">${esc(e.deal.to)}</span>${acceptPill(e.accept)}</div>
+    <div class="sides">
+      <div class="side"><span class="lbl">You send</span>${give.map(playerLine).join('')}</div>
+      <div class="side"><span class="lbl">You get</span>${get.map(playerLine).join('')}</div>
+    </div>
+    <div class="metrics">
+      <div class="m"><span class="lbl">Keeper surplus</span><b class="${cls(e.net.from)}">${sgnMoney(e.net.from)}</b><span class="small muted">them ${sgnMoney(e.net.to)}</span></div>
+      <div class="m"><span class="lbl">Your salary</span><b>${sgnMoney(e.salary.from)}</b><span class="small muted">them ${sgnMoney(e.salary.to)}</span></div>
+      <div class="m"><span class="lbl">Your points</span><b class="${cls(e.pts.from)}">${signed(e.pts.from, 'pts')}</b><span class="small muted">them ${signed(e.pts.to, 'pts')}</span></div>
+      <div class="m"><span class="lbl">They'd accept</span><b>${e.accept.toFixed(2)}</b><span class="small muted">fair within $${e.band.toFixed(1)}</span></div>
+    </div>
+    ${e.why ? `<div class="why"><span class="muted">Why they'd like it:</span> ${esc(e.why)}</div>` : ''}
+    ${loanTxt}
+    ${e.ok ? '' : `<div class="reasons">Fails: ${esc(e.reasons.join('; '))}</div>`}
+    <div class="actions">
+      <button type="button" class="btn" data-act="detail" data-i="${i}" aria-expanded="${open}">${open ? 'Hide details' : 'Details'}</button>
+      ${withActions ? `<button type="button" class="btn" data-act="like" data-i="${i}">More like this</button><button type="button" class="btn" data-act="ban" data-i="${i}">Not this</button>` : ''}
+    </div>
+    ${open ? `<div class="detail">
+      <div class="tscroll">${pathTable([...give, ...get])}</div>
+      <div class="two"><div class="tscroll"><h3 style="margin-bottom:6px">Your lineup</h3>${slotTable(ctx.base[e.deal.from], e.after.from, e.deal.from)}</div>
+      <div class="tscroll"><h3 style="margin-bottom:6px">${esc(e.deal.to)}</h3>${slotTable(ctx.base[e.deal.to], e.after.to, e.deal.to)}</div></div>
+    </div>` : ''}
+  </article>`;
+}
+
+function renderDeals() {
+  const r = state.results;
+  $('deals').innerHTML = r.length ? r.slice(0, 40).map((e, i) => dealCard(e, i)).join('')
+    : '<div class="empty">No deals match. Loosen a limit, clear a "must include", or try another mode.</div>';
+}
+
+function renderChips() {
+  const s = state.steer;
+  const chip = (id, kind, label) => `<span class="chip ${kind}">${label} ${esc(ctx.byId.get(id)?.name ?? id)}<button type="button" aria-label="Remove" data-rm="${kind}:${id}">×</button></span>`;
+  $('chips').innerHTML = [
+    ...s.lock.map(id => chip(id, 'lock', 'Must:')),
+    ...[...s.exclude, ...s.banned].map(id => chip(id, 'ex', 'Out:')),
+    ...s.liked.map(id => chip(id, 'like', 'Like:')),
+    ...(s.bannedDeals || []).map((k, i) => `<span class="chip ex">Hidden deal ${i + 1}<button type="button" aria-label="Show again" data-rm="deal:${k}">×</button></span>`),
+  ].join('');
+}
+
+function readSteer() {
+  const s = state.steer;
+  const num = id => { const v = $(id).value; return v === '' ? null : Number(v); };
+  const lo = num('salLo'), hi = num('salHi');
+  s.salaryRange = lo == null && hi == null ? null : [lo ?? -1e9, hi ?? 1e9];
+  s.minPts = num('minPts'); s.maxGive = num('maxGive');
+  for (const k of ['surplus', 'keeper', 'pts', 'salary', 'accept']) s.weights[k] = Number($('w-' + k).value);
+}
+
+function run() {
+  readSteer();
+  const opts = { runAs: $('runAs').value, partner: $('partner').value || null, mode: state.mode, position: $('position').value, maxPerSide: Number($('maxSide').value), steer: state.steer };
+  $('status').textContent = 'Searching…';
+  setTimeout(() => {
+    const t = performance.now();
+    try { state.results = search(ctx, opts); }
+    catch (err) { state.results = []; $('status').textContent = 'The search hit an error: ' + err.message; return; }
+    state.open = new Set();
+    const ms = Math.round(performance.now() - t);
+    const teams = new Set(state.results.map(e => e.deal.to)).size;
+    $('status').textContent = `${state.results.length} deals across ${teams} team${teams === 1 ? '' : 's'} · showing the top ${Math.min(40, state.results.length)} · ${ms} ms`;
+    renderDeals(); renderChips();
+    store('tf-ui', { runAs: opts.runAs, mode: state.mode, maxPerSide: opts.maxPerSide });
+  }, 20);
+}
+
+function fillPickPlayer() {
+  const teams = [$('runAs').value, $('partner').value].filter(Boolean);
+  const list = (teams.length > 1 ? teams : Object.keys(ctx.byTeam)).flatMap(t => ctx.byTeam[t]).slice().sort((a, b) => a.team.localeCompare(b.team) || b.trust - a.trust);
+  let html = '', last = '';
+  for (const p of list) {
+    if (p.team !== last) { if (last) html += '</optgroup>'; html += `<optgroup label="${esc(p.team)}">`; last = p.team; }
+    html += `<option value="${p.id}">${esc(p.name)} (${esc(p.pos.join('/'))}, ${money(p.salary)})</option>`;
+  }
+  $('pickPlayer').innerHTML = html + '</optgroup>';
+}
+
+function renderTeam() {
+  const t = $('teamPick').value, line = ctx.base[t];
+  const holes = ctx.holes[t] || [];
+  const groups = ['C', '1B', '2B', 'SS', '3B', 'OF', 'SP', 'RP'];
+  $('slotTable').innerHTML = `<thead><tr><th>Slot</th><th class="n">Points</th><th class="n">League median</th><th class="n">Gap</th></tr></thead><tbody>` +
+    groups.map(k => { const v = k === 'OF' ? line.bySlot.OF / 5 : line.bySlot[k], m = ctx.median[k], d = v - m;
+      return `<tr class="${holes.includes(k) ? 'hole' : ''}"><td>${k}${k === 'OF' ? ' (per slot)' : ''}</td><td class="n">${v.toFixed(0)}</td><td class="n">${m.toFixed(0)}</td><td class="n ${d >= 0 ? 'pos-v' : 'neg-v'}">${signed(d, 'pts')}</td></tr>`; }).join('') + '</tbody>';
+  const ta = data.teams[t].taste;
+  const labels = { ceiling: 'High-ceiling players', youth: 'Under 26', sp: 'Starting pitchers', vet: '31 and older', cheap: 'Cheap ($5 or less)' };
+  $('tasteTable').innerHTML = `<thead><tr><th>Type</th><th class="n">Price vs market</th></tr></thead><tbody>` +
+    Object.entries(labels).map(([k, l]) => { const v = (Math.exp(ta[k]) - 1) * 100; return `<tr><td>${l}</td><td class="n ${v > 2 ? 'pos-v' : v < -2 ? 'neg-v' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(0)}%</td></tr>`; }).join('') +
+    `<tr><td class="muted">Buys used</td><td class="n muted">${ta.n}</td></tr></tbody>`;
+}
+
+function renderCheckLists() {
+  const pick = (team, id) => ctx.byTeam[team].slice().sort((a, b) => b.trust - a.trust).map(p =>
+    `<label><input type="checkbox" value="${p.id}" data-side="${id}"> ${esc(p.name)} <span class="pos">${esc(p.pos.join('/'))}</span> <span class="num muted" style="margin-left:auto">${money(p.salary)} · ${sgnMoney(p.keeper)}</span></label>`).join('');
+  $('cGive').innerHTML = pick($('cA').value, 'give');
+  $('cGet').innerHTML = pick($('cB').value, 'get');
+  runCheck();
+}
+
+function runCheck() {
+  const give = [...document.querySelectorAll('#cGive input:checked')].map(x => Number(x.value));
+  const get = [...document.querySelectorAll('#cGet input:checked')].map(x => Number(x.value));
+  if (!give.length || !get.length) { $('cOut').innerHTML = '<div class="empty">Tick at least one player on each side to score the trade.</div>'; return; }
+  const e = evaluate({ from: $('cA').value, to: $('cB').value, give, get, loan: Number($('cLoan').value) || 0 }, ctx);
+  if (!e.after) { $('cOut').innerHTML = `<div class="reasons">Can't score this: ${esc(e.reasons.join('; '))}</div>`; return; }
+  state.checkResult = e;
+  $('cOut').innerHTML = dealCard(e, 'check', false);
+}
+
+function showView() {
+  const v = (location.hash || '#finder').slice(1);
+  const name = ['finder', 'teams', 'check', 'how'].includes(v) ? v : 'finder';
+  document.querySelectorAll('.view').forEach(el => { el.hidden = el.id !== 'v-' + name; });
+  document.querySelectorAll('nav.tabs a').forEach(a => { if (a.dataset.view === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+}
+
+function wire() {
+  const teams = Object.keys(ctx.byTeam).sort((a, b) => a === DEFAULT_TEAM ? -1 : b === DEFAULT_TEAM ? 1 : a.localeCompare(b));
+  const opts = teams.map(t => `<option>${esc(t)}</option>`).join('');
+  $('runAs').innerHTML = opts; $('teamPick').innerHTML = opts; $('cA').innerHTML = opts; $('cB').innerHTML = opts;
+  $('cB').value = teams[1];
+  const saved = recall('tf-ui');
+  if (saved?.runAs && ctx.byTeam[saved.runAs]) $('runAs').value = saved.runAs;
+  if (saved?.maxPerSide) $('maxSide').value = String(saved.maxPerSide);
+  if (saved?.mode) setMode(saved.mode);
+  const fillPartner = () => { const r = $('runAs').value; const cur = $('partner').value;
+    $('partner').innerHTML = '<option value="">All teams</option>' + teams.filter(t => t !== r).map(t => `<option>${esc(t)}</option>`).join('');
+    if (cur && cur !== r) $('partner').value = cur; fillPickPlayer(); };
+  fillPartner();
+  $('runAs').addEventListener('change', () => { fillPartner(); run(); });
+  $('partner').addEventListener('change', () => { fillPickPlayer(); run(); });
+  $('maxSide').addEventListener('change', run);
+  $('position').addEventListener('change', run);
+  $('go').addEventListener('click', run);
+  $('mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setMode(b.dataset.mode); run(); } });
+  document.querySelectorAll('.slider input').forEach(inp => inp.addEventListener('input', () => { inp.nextElementSibling.value = inp.value; }));
+  document.querySelectorAll('.slider input, #salLo, #salHi, #minPts, #maxGive').forEach(inp => inp.addEventListener('change', run));
+  $('addLock').addEventListener('click', () => { const id = Number($('pickPlayer').value); if (id && !state.steer.lock.includes(id)) { state.steer.lock.push(id); state.steer.exclude = state.steer.exclude.filter(x => x !== id); run(); } });
+  $('addEx').addEventListener('click', () => { const id = Number($('pickPlayer').value); if (id && !state.steer.exclude.includes(id)) { state.steer.exclude.push(id); state.steer.lock = state.steer.lock.filter(x => x !== id); run(); } });
+  $('chips').addEventListener('click', e => { const b = e.target.closest('button[data-rm]'); if (!b) return; const [kind, id] = b.dataset.rm.split(':'); const n = Number(id); const s = state.steer;
+    if (kind === 'deal') s.bannedDeals = s.bannedDeals.filter(x => x !== b.dataset.rm.slice(5)); else if (kind === 'lock') s.lock = s.lock.filter(x => x !== n); else if (kind === 'like') s.liked = s.liked.filter(x => x !== n); else { s.exclude = s.exclude.filter(x => x !== n); s.banned = s.banned.filter(x => x !== n); } run(); });
+  $('reset').addEventListener('click', () => { state.steer = defaultSteer(); ['salLo', 'salHi', 'minPts', 'maxGive'].forEach(id => $(id).value = '');
+    document.querySelectorAll('.slider input').forEach(i => { i.value = 1; i.nextElementSibling.value = 1; }); run(); });
+  $('deals').addEventListener('click', e => {
+    const b = e.target.closest('button[data-act]'); if (!b) return; const i = Number(b.dataset.i); const d = state.results[i];
+    if (b.dataset.act === 'detail') { state.open.has(i) ? state.open.delete(i) : state.open.add(i); renderDeals(); return; }
+    const ids = [...d.deal.give, ...d.deal.get];
+    if (b.dataset.act === 'like') ids.forEach(id => { if (!state.steer.liked.includes(id)) state.steer.liked.push(id); });
+    if (b.dataset.act === 'ban') { const key = ids.slice().sort().join(','); state.steer.bannedDeals = [...(state.steer.bannedDeals || []), key]; }
+    run();
+  });
+  $('teamPick').addEventListener('change', renderTeam);
+  $('cA').addEventListener('change', renderCheckLists); $('cB').addEventListener('change', renderCheckLists);
+  $('cGive').addEventListener('change', runCheck); $('cGet').addEventListener('change', runCheck); $('cLoan').addEventListener('change', runCheck);
+  $('cOut').addEventListener('click', e => { const b = e.target.closest('button[data-act="detail"]'); if (!b) return; state.open.has('check') ? state.open.delete('check') : state.open.add('check'); $('cOut').innerHTML = dealCard(state.checkResult, 'check', false); });
+  window.addEventListener('hashchange', showView);
+}
+
+function setMode(m) {
+  state.mode = m;
+  document.querySelectorAll('#mode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  $('posField').hidden = m !== 'position';
+}
+
+fetch('data.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+  data = d; ctx = makeContext(d);
+  $('vtag').textContent = 'Values v' + d.version; $('btag').textContent = 'Built ' + d.built;
+  document.querySelectorAll('.vnum').forEach(x => x.textContent = d.version);
+  wire(); showView(); renderTeam(); renderCheckLists(); run();
+}).catch(err => { $('status').textContent = "Couldn't load the player data. Reload the page to try again."; console.error(err); });
+</script>

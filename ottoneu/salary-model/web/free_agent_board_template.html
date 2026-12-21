@@ -1,0 +1,147 @@
+<title>Even Baked Free-Agent Board</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: auction-room board. Header + target cards, then a sortable bid sheet. Scoreboard-green accent on chalk neutrals. */
+:root{
+  --bg:#f3f5f2; --surface:#ffffff; --fg:#17201b; --muted:#5b6760; --line:#d9dfd9;
+  --accent:#0f6b45; --accent-soft:#dcefe4; --warn:#a2541a; --warn-soft:#f6e5d6; --chip:#eaeeea;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111613; --surface:#18201b; --fg:#e4ebe6; --muted:#98a59c; --line:#2b352f;
+  --accent:#4cc38a; --accent-soft:#183528; --warn:#e2a067; --warn-soft:#3a2a1c; --chip:#232c26; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111613; --surface:#18201b; --fg:#e4ebe6; --muted:#98a59c; --line:#2b352f;
+  --accent:#4cc38a; --accent-soft:#183528; --warn:#e2a067; --warn-soft:#3a2a1c; --chip:#232c26; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:36px}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;letter-spacing:.01em}
+h1{font-size:clamp(2rem,5vw,3rem);font-weight:700;text-transform:uppercase}
+h2{font-size:1.6rem;font-weight:700;text-transform:uppercase}
+h3{font-size:1.15rem;font-weight:600}
+p{margin:0;max-width:70ch}
+.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.lede{color:var(--muted);font-size:1.02rem}
+header,section{display:flex;flex-direction:column;gap:14px}
+.note{font-size:.86rem;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.card .nm{font-weight:600}
+.card .row{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:.82rem;font-variant-numeric:tabular-nums}
+.card .row span:first-child{color:var(--muted);font-family:var(--body)}
+.card .why{font-size:.84rem;color:var(--muted)}
+.trades{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.trade{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.trade .team{font-family:var(--display);font-size:1.2rem;font-weight:700;text-transform:uppercase}
+.trade ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:.9rem}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.controls input,.controls select{font:inherit;font-size:.9rem;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg)}
+.controls label{font-size:.85rem;color:var(--muted)}
+.controls input:focus-visible,.controls select:focus-visible,th button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;max-height:640px;overflow-y:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--surface);z-index:1}
+th button{all:unset;cursor:pointer;font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+th button[aria-sort]{color:var(--fg)}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+td.bid{font-weight:600}
+.pos{display:inline-block;font-family:var(--mono);font-size:.72rem;background:var(--chip);border-radius:4px;padding:1px 6px}
+.edge-p{color:var(--accent);font-weight:600}
+.edge-m{color:var(--warn);font-weight:600}
+.tag{display:inline-block;font-family:var(--mono);font-size:.68rem;padding:2px 7px;border-radius:999px;white-space:nowrap}
+.tag.buy{background:var(--accent-soft);color:var(--accent)}
+.tag.fair{background:var(--chip);color:var(--muted)}
+.tag.pass{background:var(--warn-soft);color:var(--warn)}
+footer{font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">League 1762 · SABR Points H2H · 2027 auction</div>
+  <h1>Free-agent board</h1>
+  <p class="lede">Every free agent in your league worth $5+ to the model, with a max bid and what he is likely to cost in this league. Bid up to the max bid; when the room goes past it, let him go.</p>
+  <p class="note"><strong>Max bid</strong> is the model's value, built from the Steamer, OOPSY and Depth Charts 2027 projections plus the 2024–26 record, with no market inputs. When the model rates a player above his average salary, the max bid only counts 40% of that gap, because the model's bargain calls held up less well in the backtest than its overpay calls. <strong>Expected price</strong> is what this league is likely to pay, fitted on its 663 auctions from the 2025 draft and January to March 2026, scaled to last winter's prices, with an age term (about 2% less per year of age; average miss $1.89). This league paid well under the Ottoneu-wide Last 10 for expensive players last winter (Betts $21 against a $40 Last 10, Wheeler $13 against $25), so stars are cheaper here. <strong>Edge</strong> is max bid minus expected price.</p>
+</header>
+
+<section>
+  <h2>Top targets</h2>
+  <p>Players most likely to go for well under what they're worth in this league.</p>
+  <div class="cards" id="targets"></div>
+</section>
+
+<section>
+  <h2>Acuña trade ideas</h2>
+  <p>Acuña's model value is about $33 against his $39 salary. Ottoneu-wide he has gone for $44 in recent auctions, and his average salary is $53. The teams below are the ones in your league that pay the most for young star hitters. Ask for players whose value is higher than their salary.</p>
+  <div class="trades">
+    <div class="trade"><div class="team">H-Town Ram</div><p class="note">Paid $57 for Carroll; overpays 25–30-year-old hitters.</p>
+      <ul><li><strong>Pete Alonso</strong> (1B, $33): worth about $38. A straight swap saves $6 of salary and adds about $5 of value.</li><li><strong>Cal Raleigh</strong> (C, $23): worth about $25. Asking for him in place of Alonso gets you a second catcher.</li><li>Add-ons: Aaron Ashby (RP, $4), Trevor Larnach (OF, $3).</li></ul></div>
+    <div class="trade"><div class="team">Smoking He</div><p class="note">Pays $40+ over the market on hitters.</p>
+      <ul><li><strong>Ranger Suárez</strong> (SP, $11): worth about $14.</li><li><strong>Taylor Ward</strong> (OF, $14): worth about $15.</li><li>Both together cost $25 in salary for about $29 of value. Ezequiel Duran (2B/SS/3B/OF, $3) is a useful throw-in.</li></ul></div>
+    <div class="trade"><div class="team">The Sandma</div><p class="note">Pays $40+ over the market on hitters.</p>
+      <ul><li><strong>Brandon Pfaadt</strong> (SP/RP, $5): worth about $7.</li><li><strong>Taj Bradley</strong> (SP, $3): worth about $6.50.</li><li><strong>Lars Nootbaar</strong> (OF, $4) and <strong>Jake Bauers</strong> (1B/OF, $3): about $6 each.</li><li>Four cheap players with surplus for one: about $26 of value on $15 of salary, which frees $24 for the auction.</li></ul></div>
+  </div>
+  <p class="note">Values here are the same discounted values used for max bids. Ask for the add-on before you accept.</p>
+</section>
+
+<section>
+  <h2>Full bid sheet</h2>
+  <div class="controls">
+    <label for="q">Search</label><input id="q" type="search" placeholder="Player or team">
+    <label for="posf">Position</label>
+    <select id="posf"><option value="all">All</option><option>C</option><option>1B</option><option>2B</option><option>SS</option><option>3B</option><option>OF</option><option>Util</option><option>SP</option><option>RP</option></select>
+    <label for="callf">Show</label>
+    <select id="callf"><option value="all">Everyone</option><option value="buy">Edge $2+</option><option value="pass">Likely to go above max</option></select>
+    <span class="note" id="count"></span>
+  </div>
+  <div class="scroll"><table>
+    <thead><tr>
+      <th><button data-k="Name">Player</button></th><th><button data-k="pos">Pos</button></th><th><button data-k="org">Team</button></th>
+      <th class="n"><button data-k="age">Age</button></th><th class="n"><button data-k="max_bid">Max bid</button></th>
+      <th class="n"><button data-k="likely_cost">Expected price</button></th><th class="n"><button data-k="l10">Last 10</button></th><th class="n"><button data-k="edge">Edge</button></th>
+      <th class="n"><button data-k="avg">Avg salary</button></th><th class="n"><button data-k="fund_value">Raw model</button></th><th><button data-k="call">Call</button></th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <p class="note">Raw model is the value before the bargain discount. Only players with a raw model value of $5+ are listed. Ohtani is excluded everywhere.</p>
+</section>
+
+<section>
+  <h2>Relievers and the closer label</h2>
+  <p>Using bullpen roles from the last chart published before each draft (2023, 2025, 2026), the market charged $0.13–0.89 more for primary closers than the model would, every year. Closers then returned $0.21 less than their price, while next-in-line and setup relievers returned about $1.10 more. Buy the next-in-line arms, and don't chase the closer label.</p>
+</section>
+
+<footer>Value table version 2026-12-18.3. Built December 18, 2026, from your FanGraphs league export (free-agent flags), league 1762 auction history for 2025–26, Ottoneu SABR H2H average values (Last 10 and average salary), and Steamer, OOPSY and Depth Charts 2027 projections. The free-agent flags come straight from the export; check the league page before bidding.</footer>
+</div>
+
+<script>
+const DATA = __DATA__;
+const callOf = r => r.edge>=2 ? 'buy' : (r.edge<=-2 ? 'pass' : 'fair');
+const callTxt = {buy:'Bid to max',fair:'Near fair',pass:'Likely too pricey'};
+DATA.forEach(r=>{r.call=callOf(r)});
+const money = v => v==null ? '–' : '$'+(Math.round(v*10)/10).toFixed(v%1===0?0:1);
+const sgn = v => (v>0?'+':v<0?'−':'')+'$'+Math.abs(v).toFixed(0);
+// targets
+const T = DATA.filter(r=>r.edge>=4 && r.max_bid>=7).sort((a,b)=>b.edge-a.edge).slice(0,8);
+const why = {"Vladimir Guerrero Jr.":"Best bat on the board. Last winter this league let $40 stars go for about $20.","Gunnar Henderson":"26-year-old SS; expected to go well under his value here.","José Ramírez":"Old, but the league price is expected about $10 under his value.","Freddie Freeman":"Age 37, so a one-year buy; the price here should still be under value.","Willy Adames":"Everyday SS expected around $8.","George Springer":"Util-only, but projects like a $13 bat.","Ezequiel Tovar":"25-year-old SS expected around $4.","Salvador Perez":"Catcher with 490 projected points, expected around $4.","Eugenio Suarez":"Power 3B priced like a bench bat."};
+document.getElementById('targets').innerHTML = T.map(r=>`<div class="card"><div class="nm">${r.Name} <span class="pos">${r.pos}</span></div>
+<div class="row"><span>Max bid</span><span>$${r.max_bid}</span></div><div class="row"><span>Expected price</span><span>${money(r.likely_cost)}</span></div><div class="row"><span>Edge</span><span class="edge-p">${sgn(r.edge)}</span></div>
+<div class="why">${why[r.Name]||''}</div></div>`).join('');
+// table
+let sortK='max_bid', dir=-1;
+function render(){
+  const q=document.getElementById('q').value.trim().toLowerCase(), p=document.getElementById('posf').value, c=document.getElementById('callf').value;
+  const rows=DATA.filter(r=>(!q||(r.Name+' '+(r.org||'')).toLowerCase().includes(q))&&(p==='all'||(r.pos||'').split('/').includes(p))&&(c==='all'||(c==='buy'?r.edge>=2:r.edge<=-2)))
+    .sort((a,b)=>{const x=a[sortK],y=b[sortK]; return (typeof x==='string'?x.localeCompare(y):(x??-1e9)-(y??-1e9))*dir;});
+  document.getElementById('count').textContent=`${rows.length} players`;
+  document.getElementById('rows').innerHTML=rows.map(r=>`<tr><td>${r.Name}</td><td><span class="pos">${r.pos}</span></td><td>${r.org||''}</td><td class="n">${r.age!=null?r.age.toFixed(0):''}</td><td class="n bid">$${r.max_bid}</td><td class="n">${money(r.likely_cost)}</td><td class="n">${money(r.l10)}</td><td class="n ${r.edge>=2?'edge-p':(r.edge<=-2?'edge-m':'')}">${sgn(r.edge)}</td><td class="n">${money(r.avg)}</td><td class="n">${money(r.fund_value)}</td><td><span class="tag ${r.call}">${callTxt[r.call]}</span></td></tr>`).join('');
+  document.querySelectorAll('th button').forEach(b=>{b.removeAttribute('aria-sort'); if(b.dataset.k===sortK) b.setAttribute('aria-sort',dir<0?'descending':'ascending');});
+}
+document.querySelectorAll('th button').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k; if(k===sortK) dir*=-1; else {sortK=k; dir=(k==='Name'||k==='pos'||k==='org'||k==='call')?1:-1;} render();}));
+['q','posf','callf'].forEach(id=>document.getElementById(id).addEventListener('input',render));
+render();
+</script>

@@ -1,0 +1,107 @@
+<title>Ottoneu Player Values</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reference ledger. Version strip, definitions, then a searchable table. Same scoreboard-green family as the free-agent board. */
+:root{
+  --bg:#f3f5f2; --surface:#ffffff; --fg:#17201b; --muted:#5b6760; --line:#d9dfd9;
+  --accent:#0f6b45; --accent-soft:#dcefe4; --warn:#a2541a; --warn-soft:#f6e5d6; --chip:#eaeeea;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111613; --surface:#18201b; --fg:#e4ebe6; --muted:#98a59c; --line:#2b352f;
+  --accent:#4cc38a; --accent-soft:#183528; --warn:#e2a067; --warn-soft:#3a2a1c; --chip:#232c26; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111613; --surface:#18201b; --fg:#e4ebe6; --muted:#98a59c; --line:#2b352f;
+  --accent:#4cc38a; --accent-soft:#183528; --warn:#e2a067; --warn-soft:#3a2a1c; --chip:#232c26; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2{font-family:var(--display);margin:0;line-height:1.05;text-transform:uppercase;letter-spacing:.01em}
+h1{font-size:clamp(2rem,5vw,3rem)} h2{font-size:1.5rem}
+p{margin:0;max-width:75ch}
+header,section{display:flex;flex-direction:column;gap:12px}
+.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.ver{display:inline-flex;gap:10px;flex-wrap:wrap;font-family:var(--mono);font-size:.8rem}
+.ver span{background:var(--chip);border-radius:4px;padding:2px 8px}
+.note{font-size:.86rem;color:var(--muted)}
+dl{display:grid;grid-template-columns:minmax(0,11rem) 1fr;gap:6px 16px;margin:0;font-size:.9rem}
+dt{font-family:var(--mono);font-size:.8rem;color:var(--accent)} dd{margin:0;min-width:0}
+@media (max-width:560px){dl{grid-template-columns:1fr} dd{margin-bottom:6px}}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.controls input,.controls select{font:inherit;font-size:.9rem;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);max-width:100%}
+.controls label{font-size:.85rem;color:var(--muted)}
+.controls input:focus-visible,.controls select:focus-visible,th button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.scroll{overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;max-height:72vh}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th,td{padding:7px 9px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--surface);z-index:1}
+th button{all:unset;cursor:pointer;font-family:var(--mono);font-size:.68rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600}
+th button[aria-sort]{color:var(--fg)}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.pos{font-family:var(--mono);font-size:.72rem;background:var(--chip);border-radius:4px;padding:1px 6px}
+.p{color:var(--accent);font-weight:600} .m{color:var(--warn);font-weight:600}
+tr.mine td{background:var(--accent-soft)}
+#status{font-size:.86rem;color:var(--muted)}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">League 1762 · SABR Points H2H · single source of player values</div>
+  <h1>Player values</h1>
+  <div class="ver"><span id="vtag">Version 2026-12-18.4</span><span>Built December 18, 2026</span><span id="nrows">1,360 players</span></div>
+  <p>Every player with an Ottoneu SABR H2H average salary, with one value per player from the salary model. Use this table for every keeper, trade, bid and budget number. When the model is rerun, the version changes, and the old version's file stays available.</p>
+</header>
+
+<section>
+  <h2>What each column means</h2>
+  <dl>
+    <dt>model_value</dt><dd>The salary model's price from fundamentals only: Steamer, OOPSY and Depth Charts 2027 projections, 2024–26 actual SABR points, prospect boards, age and positions. No market inputs. Cross-validated R² 0.87 in dollars.</dd>
+    <dt>breakout_adj</dt><dd>Added for players 27 or younger with two or fewer full MLB seasons and 650+ projected 2027 points. It is 80% of the gap between the model and what the model would pay for an established player with the same projections. In the 2025–26 backtest these players beat the model by about $6 each (standard error $1.10), because the market discounts short track records even in open auctions. Already included in model_value and trust_value.</dd>
+    <dt>trust_value</dt><dd>The value to act on. Equals model_value when the model is below the average salary. When the model is above, it is the average salary plus 40% of the gap, because the backtest found the model's bargain calls weaker than its overpay calls.</dd>
+    <dt>surplus</dt><dd>trust_value minus the player's 2027 salary in your league. raw_surplus uses model_value instead.</dd>
+    <dt>max_bid</dt><dd>trust_value rounded down. Don't bid past it.</dd>
+    <dt>exp_league_price</dt><dd>What your league is likely to pay at auction, fitted on its 663 auctions (2025 draft and January–March 2026), scaled to last winter's prices: price = 1.18 × e^0.273 × Last10^0.799 × e^(−0.018 × (age − 28)). Average miss $1.89.</dd>
+    <dt>salary_1762, team</dt><dd>From your December FanGraphs league export, with the García Jr. for Gilbert trade applied. "Not in export" means the player had no 2023–26 MLB stats in the export, so his league team is unknown.</dd>
+  </dl>
+  <p class="note">Ohtani is excluded. The CSV behind this page is published alongside it as data/player_values_latest.csv and data/player_values_2026-12-18.4.csv; earlier versions are kept. The file also carries an experimental surplus_3yr column; it is not used for decisions and is hidden here. Version .3 added the breakout adjustment and 3-year surplus. Version .2 added the age term to exp_league_price.</p>
+</section>
+
+<section>
+  <h2>Table</h2>
+  <div class="controls">
+    <label for="q">Search</label><input id="q" type="search" placeholder="Player or MLB team">
+    <label for="tf">League team</label><select id="tf"><option value="all">All</option></select>
+    <label for="pf">Position</label>
+    <select id="pf"><option value="all">All</option><option>C</option><option>1B</option><option>2B</option><option>SS</option><option>3B</option><option>OF</option><option>Util</option><option>SP</option><option>RP</option></select>
+    <span id="status">Loading…</span>
+  </div>
+  <div class="scroll"><table>
+    <thead><tr id="hdr"></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+</section>
+</div>
+
+<script>
+const COLS=[["name","Player",0],["team","League team",0],["positions","Pos",0],["mlb_org","MLB",0],["age","Age",1],["salary_1762","Salary",1],["model_value","Model value",1],["trust_value","Trust value",1],["breakout_adj","Breakout adj.",1],["surplus","Surplus",1],["raw_surplus","Raw surplus",1],["max_bid","Max bid",1],["exp_league_price","Exp. league price",1],["last10","Last 10",1],["avg_salary","Avg salary",1],["steamer27_pts","Steamer pts",1],["oopsy27_pts","OOPSY pts",1],["dc27_pts","DC pts",1]];
+let DATA=[], sortK="model_value", dir=-1;
+function parseCSV(t){const lines=t.trim().split(/\r?\n/);const out=[];const split=l=>{const r=[];let cur="",q=false;for(let i=0;i<l.length;i++){const c=l[i];if(q){if(c=='"'){if(l[i+1]=='"'){cur+='"';i++;}else q=false;}else cur+=c;}else if(c=='"')q=true;else if(c==','){r.push(cur);cur="";}else cur+=c;}r.push(cur);return r;};const h=split(lines[0]);for(let i=1;i<lines.length;i++){const v=split(lines[i]);const o={};h.forEach((k,j)=>{const x=v[j];const num=COLS.find(c=>c[0]===k)?.[2];o[k]=num?(x===""?null:+x):x;});out.push(o);}return out;}
+const fmt=(k,v)=>{if(v==null||Number.isNaN(v))return"–";if(k.endsWith("_pts")||k==="age")return k==="age"?v.toFixed(0):v.toFixed(0);if(k==="max_bid")return"$"+v;return(v<0?"−$":"$")+Math.abs(v).toFixed(1);};
+document.getElementById("hdr").innerHTML=COLS.map(([k,l,n])=>`<th class="${n?'n':''}"><button data-k="${k}">${l}</button></th>`).join("");
+function render(){const q=document.getElementById("q").value.trim().toLowerCase(),t=document.getElementById("tf").value,p=document.getElementById("pf").value;
+ const rows=DATA.filter(r=>(!q||(r.name+" "+(r.mlb_org||"")).toLowerCase().includes(q))&&(t==="all"||r.team===t)&&(p==="all"||(r.positions||"").split("/").includes(p))).sort((a,b)=>{const x=a[sortK],y=b[sortK];if(typeof x==="string"||typeof y==="string")return String(x??"").localeCompare(String(y??""))*dir;return((x??-1e9)-(y??-1e9))*dir;});
+ document.getElementById("status").textContent=`${rows.length.toLocaleString()} players`;
+ document.getElementById("rows").innerHTML=rows.map(r=>`<tr class="${r.team==="Even Baked Alaska"?"mine":""}">`+COLS.map(([k,,n])=>{let cls=n?"n":"";if((k==="surplus"||k==="raw_surplus"||k==="surplus_3yr")&&r[k]!=null)cls+=r[k]>=1?" p":(r[k]<=-1?" m":"");const v=n?fmt(k,r[k]):(k==="positions"?`<span class="pos">${r[k]||""}</span>`:(r[k]||""));return`<td class="${cls}">${v}</td>`;}).join("")+"</tr>").join("");
+ document.querySelectorAll("th button").forEach(b=>{b.removeAttribute("aria-sort");if(b.dataset.k===sortK)b.setAttribute("aria-sort",dir<0?"descending":"ascending");});}
+document.getElementById("hdr").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;const num=COLS.find(c=>c[0]===k)[2];if(k===sortK)dir*=-1;else{sortK=k;dir=num?-1:1;}render();});
+["q","tf","pf"].forEach(id=>document.getElementById(id).addEventListener("input",render));
+fetch("data/player_values_latest.csv").then(r=>{if(!r.ok)throw new Error(r.status);return r.text();}).then(t=>{DATA=parseCSV(t);
+ const teams=[...new Set(DATA.map(r=>r.team))].sort((a,b)=>(a==="Even Baked Alaska"?-1:b==="Even Baked Alaska"?1:a.localeCompare(b)));
+ document.getElementById("tf").insertAdjacentHTML("beforeend",teams.map(t=>`<option>${t}</option>`).join(""));
+ if(DATA[0])document.getElementById("vtag").textContent="Version "+DATA[0].version;
+ document.getElementById("nrows").textContent=DATA.length.toLocaleString()+" players";render();})
+ .catch(()=>{document.getElementById("status").textContent="Couldn't load the value file. Reload the page to try again.";});
+</script>

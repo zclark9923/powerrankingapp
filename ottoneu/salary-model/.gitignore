@@ -1,0 +1,7 @@
+data/
+data27/
+*.pkl
+*.npy
+*.csv
+*.xlsx
+.venv/

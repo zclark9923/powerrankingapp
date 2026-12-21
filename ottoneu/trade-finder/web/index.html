@@ -151,8 +151,8 @@ details.how ul{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:colu
           <div class="row"><label for="cutRatio" class="small">Under</label><input type="number" id="cutRatio" value="65" min="0" max="100" step="5" style="width:4.5rem"><span class="small">% of salary and</span><input type="number" id="cutGap" value="5" min="0" step="1" style="width:4.5rem"><span class="small">$ under</span></div>
         </div>
         <div class="field"><span class="lbl">What matters most</span>
-          <div class="slider"><label for="w-surplus">Surplus</label><input type="range" id="w-surplus" min="0" max="2" step="0.25" value="1"><output for="w-surplus">1</output></div>
-          <div class="slider"><label for="w-keeper">Keeper value</label><input type="range" id="w-keeper" min="0" max="2" step="0.25" value="1"><output for="w-keeper">1</output></div>
+          <div class="slider"><label for="w-surplus">This year only</label><input type="range" id="w-surplus" min="0" max="2" step="0.25" value="1"><output for="w-surplus">1</output></div>
+          <div class="slider"><label for="w-keeper">Surplus value</label><input type="range" id="w-keeper" min="0" max="2" step="0.25" value="1"><output for="w-keeper">1</output></div>
           <div class="slider"><label for="w-pts">Points</label><input type="range" id="w-pts" min="0" max="2" step="0.25" value="1"><output for="w-pts">1</output></div>
           <div class="slider"><label for="w-salary">Salary</label><input type="range" id="w-salary" min="0" max="2" step="0.25" value="1"><output for="w-salary">1</output></div>
           <div class="slider"><label for="w-accept">They'd accept</label><input type="range" id="w-accept" min="0" max="2" step="0.25" value="1"><output for="w-accept">1</output></div>
@@ -162,7 +162,7 @@ details.how ul{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:colu
       <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
         <div class="row" style="gap:12px;align-items:end">
           <div class="field"><label for="sortBy">Sort by</label><select id="sortBy">
-            <option value="score">Best match</option><option value="accept">Most likely accepted</option><option value="net">Your keeper surplus</option>
+            <option value="score">Best match</option><option value="accept">Most likely accepted</option><option value="net">Your surplus value</option>
             <option value="ptsFrom">Your points</option><option value="ptsTo">Their points</option><option value="salFreed">Salary you free</option><option value="salAdded">Salary you add</option></select></div>
           <div class="field"><label for="fAccept">Show</label><select id="fAccept"><option value="all">All suggestions</option><option value="ask">Worth asking or better</option><option value="likely">Likely yes only</option></select></div>
           <div class="field"><label for="fSize">Players</label><select id="fSize"><option value="all">Any size</option><option value="1">1-for-1</option><option value="multi">Multi-player</option></select></div>
@@ -211,18 +211,18 @@ details.how ul{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:colu
   <section id="v-how" class="view" hidden>
     <div class="panel">
       <details class="how" open><summary>How to read a card</summary><ul>
-        <li><b>Salary · keeper</b> next to a player: his 2027 salary, and his keeper value in dollars. Keeper value is this year's surplus (model value minus salary) plus the next two years' surplus while he's worth keeping, with later years discounted. Negative means overpaid.</li>
-        <li><b>Keeper value gained:</b> keeper value you get minus keeper value you send. The partner's number is the mirror image. "Fair if within ±$X" is the largest gap that still looks fair: $4 or 15% of the value moved, whichever is bigger.</li>
+        <li><b>Salary · surplus</b> next to a player: his 2027 salary, and his surplus value in dollars. Surplus value covers three seasons: this year's (model value minus salary) plus the next two years' while he's worth keeping, with later years discounted. Negative means overpaid.</li>
+        <li><b>Surplus value gained:</b> surplus value you get minus surplus value you send. The partner's number is the mirror image. "Fair if within ±$X" is the largest gap that still looks fair: $4 or 15% of the value moved, whichever is bigger.</li>
         <li><b>Your 2027 payroll:</b> how much your salary total changes. +$11 means you take on $11 more salary and use more cap. A negative number frees cap.</li>
         <li><b>Lineup points:</b> the change in each team's best 2027 lineup over a full season. 100 points is roughly 4 points a week, or about the gap between a 6.0 and a 5.4 pts/G everyday hitter.</li>
         <li><b>Acceptance score:</b> the partner's points gain divided by 100, plus 0.5 for each lineup hole it fills, plus a small bonus for upside, scarce positions and cheap control (scaled by what that manager pays for), minus the surplus gap divided by the fair range. Most deals land between −1.5 and +1.5. Likely yes is 0.5 or more, Worth asking is −0.3 to 0.5, and Long shot is below −0.3.</li>
       </ul></details>
       <details class="how"><summary>How suggestions are built</summary><ul>
         <li><b>Value:</b> each player's trust value from the salary model (v<span class="vnum"></span>). Surplus = value − 2027 salary.</li>
-        <li><b>Keeper value:</b> this year's surplus plus the next two years, discounted 15% a year. Value moves with an age curve fitted on five years of Ottoneu average salaries. Salary rises $2 a year plus expected arbitration (each team takes about $25 a year, spread over its best contracts). A year only counts while the player is worth more than his salary.</li>
-        <li><b>Looks fair:</b> the keeper value each side gives up is within $4 or 15% of the value moved, whichever is larger. Balanced mode tightens this to half that.</li>
+        <li><b>Surplus value:</b> this year's surplus plus the next two years, discounted 15% a year. Value moves with an age curve fitted on five years of Ottoneu average salaries. Salary rises $2 a year plus expected arbitration (each team takes about $25 a year, spread over its best contracts). A year only counts while the player is worth more than his salary.</li>
+        <li><b>Looks fair:</b> the surplus value each side gives up is within $4 or 15% of the value moved, whichever is larger. Balanced mode tightens this to half that.</li>
         <li><b>Lineup points:</b> each team's best 2027 lineup (C, 1B, 2B, SS, 3B, MI, 5 OF, Util, 5 SP, 5 RP). Hitters count per game, starters per start under the 10-start weekly cap, empty time at replacement (4.6 pts/G, 22.2 pts/GS, 352 per RP).</li>
-        <li><b>Cap:</b> each team must fit the players it would keep (positive keeper value or starters) under $400 and 40 players. A loan in $5 steps is added when that is the only problem.</li>
+        <li><b>Cap:</b> each team must fit the players it would keep (positive surplus value or starters) under $400 and 40 players. A loan in $5 steps is added when that is the only problem.</li>
         <li><b>They'd accept:</b> points the partner gains, holes it fills, the upside of what they get (Steamer's 80th-percentile season), scarce positions and cheap control, weighted by what that manager has paid for, minus how far from even the surplus is.</li>
         <li><b>Offseason cuts:</b> a player worth under 65% of his salary and at least $5 below it is treated as cut, since cuts are free before the keeper deadline. He's left out of trades, lineups and the cap. You can change both numbers in Steer.</li>
         <li><b>Ceiling:</b> Steamer's 80th-percentile season in dollars. It only nudges the acceptance score (about 0.1 per $8 of upside) and never changes value.</li>
@@ -255,7 +255,7 @@ function acceptPill(a) {
 
 function playerLine(p) {
   const flags = p.projLight ? ' <span class="flag">no projection</span>' : '';
-  return `<div class="pl"><span class="nm">${esc(p.name)}<span class="pos">${esc(p.pos.join('/'))}</span>${flags}</span><span class="num">${money(p.salary)} salary · ${sgnMoney(p.keeper)} keeper</span></div>`;
+  return `<div class="pl"><span class="nm">${esc(p.name)}<span class="pos">${esc(p.pos.join('/'))}</span>${flags}</span><span class="num">${money(p.salary)} salary · ${sgnMoney(p.keeper)} surplus</span></div>`;
 }
 
 function slotTable(before, after, team) {
@@ -269,7 +269,7 @@ function slotTable(before, after, team) {
 
 function pathTable(players) {
   const rows = players.map(p => `<tr><td>${esc(p.name)}</td><td class="n">${p.age}</td><td class="n">${money(p.trust)}</td><td class="n">${money(p.ceiling)}</td>${p.path.map(y => `<td class="n">${money(y.value)} / ${money(y.salary)}</td>`).join('')}<td class="n">${sgnMoney(p.keeper)}</td></tr>`).join('');
-  return `<table><thead><tr><th>Player</th><th class="n">Age</th><th class="n">Value</th><th class="n">Ceiling</th><th class="n">2027 val/sal</th><th class="n">2028</th><th class="n">2029</th><th class="n">Keeper</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `<table><thead><tr><th>Player</th><th class="n">Age</th><th class="n">Value</th><th class="n">Ceiling</th><th class="n">2027 val/sal</th><th class="n">2028</th><th class="n">2029</th><th class="n">Surplus value</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 function dealCard(e, i, withActions = true) {
@@ -285,7 +285,7 @@ function dealCard(e, i, withActions = true) {
       <div class="side"><span class="lbl">You get</span>${get.map(playerLine).join('')}</div>
     </div>
     <div class="metrics">
-      <div class="m"><span class="lbl">Keeper value gained</span><b class="${cls(e.net.from)}">${sgnMoney(e.net.from)}</b><span class="small muted">them ${sgnMoney(e.net.to)} · fair if within ±$${e.band.toFixed(1)}</span></div>
+      <div class="m"><span class="lbl">Surplus value gained</span><b class="${cls(e.net.from)}">${sgnMoney(e.net.from)}</b><span class="small muted">them ${sgnMoney(e.net.to)} · fair if within ±$${e.band.toFixed(1)}</span></div>
       <div class="m"><span class="lbl">Your 2027 payroll</span><b>${sgnMoney(e.salary.from)}</b><span class="small muted">${e.salary.from > 0.05 ? 'uses cap' : e.salary.from < -0.05 ? 'frees cap' : 'no change'} · them ${sgnMoney(e.salary.to)}</span></div>
       <div class="m"><span class="lbl">Lineup points, 2027</span><b class="${cls(e.pts.from)}">${signed(e.pts.from, 'pts')}</b><span class="small muted">them ${signed(e.pts.to, 'pts')} · full season</span></div>
       <div class="m"><span class="lbl">Acceptance score</span><b>${e.accept.toFixed(2)}</b><span class="small muted">0.5+ likely · −0.3 to 0.5 worth asking · below that a long shot</span></div>

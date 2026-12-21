@@ -2,7 +2,7 @@
 
 Generates fair, win-win, steerable multi-player trade offers for any team. The live page is the "Ottoneu Trade Desk" artifact.
 
-- `prep/`: Python that turns the uploaded CSVs into `web/data.json` (values, rates, keeper value, ceiling, manager taste).
+- `prep/`: Python that turns the uploaded CSVs into `web/data.json` (values, rates, 3-year surplus value, ceiling, manager taste).
 - `web/engine.js`: lineups, fairness/cap gates, acceptance score, search and steering (pure JS).
 - `web/index.html`: the page.
 - `docs/`: design, plan and the build decisions.

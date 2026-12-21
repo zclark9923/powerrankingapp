@@ -80,3 +80,31 @@ test('same team on both sides rejected', () => {
   const r = evaluate({ from: 'A', to: 'A', give: [a1.id], get: [a2.id], loan: 0 }, ctx);
   assert.equal(r.ok, false); assert.ok(r.reasons.includes('pick two different teams'));
 });
+
+test('badly overpaid players are treated as offseason cuts', () => {
+  const peralta = P({ team: 'A', name: 'Peralta', trust: 10.3, salary: 22, keeper: -11.7, role: 'SP', pos: ['SP'], ptsGS: 25, gs: 30 });
+  const soto = P({ team: 'A', name: 'Soto', trust: 51, salary: 73, keeper: -22, ptsG: 7, g: 150 });
+  const b1 = P({ team: 'B', trust: 10, salary: 5, keeper: 5, ptsG: 5, g: 150 });
+  const ctx = makeContext(league([peralta, soto, b1]));
+  assert.ok(!ctx.byTeam.A.includes(peralta), 'Peralta cut (value 47% of salary, -$11.7)');
+  assert.ok(ctx.byTeam.A.includes(soto), 'Soto kept (value 70% of salary)');
+  assert.deepEqual(ctx.cuts.A.map(p => p.name), ['Peralta']);
+  const r = evaluate({ from: 'A', to: 'B', give: [peralta.id], get: [b1.id], loan: 0 }, ctx);
+  assert.equal(r.ok, false);
+});
+
+test('cut rule is adjustable', () => {
+  const p = P({ team: 'A', trust: 10.3, salary: 22, keeper: -11.7 });
+  const ctx = makeContext(league([p, P({ team: 'B' })]), { cutGap: 5, cutRatio: 0 });
+  assert.ok(ctx.byTeam.A.includes(p));
+});
+
+test('ceiling counts modestly in acceptance', () => {
+  const mk = ceiling => {
+    const give = P({ team: 'A', trust: 15, ceiling, salary: 10, keeper: 5, ptsG: 5, g: 150, age: 29 });
+    const get = P({ team: 'B', trust: 15, ceiling: 15, salary: 10, keeper: 5, ptsG: 5, g: 150, age: 29 });
+    const ctx = makeContext(league([give, get]));
+    return evaluate({ from: 'A', to: 'B', give: [give.id], get: [get.id], loan: 0 }, ctx).accept;
+  };
+  assert.ok(mk(35) - mk(15) <= 0.35, `+$20 of ceiling moved accept by ${mk(35) - mk(15)}`);
+});

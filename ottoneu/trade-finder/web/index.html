@@ -146,6 +146,10 @@ details.how ul{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:colu
           <div class="row"><input type="number" id="salLo" placeholder="min" step="1" aria-label="Minimum salary change"><span class="muted">to</span><input type="number" id="salHi" placeholder="max" step="1" aria-label="Maximum salary change"></div></div>
         <div class="field"><label for="minPts">Min points gain for you</label><input type="number" id="minPts" placeholder="e.g. 0" step="10"></div>
         <div class="field"><label for="maxGive">Max value you give ($)</label><input type="number" id="maxGive" placeholder="e.g. 40" step="1"></div>
+        <div class="field"><span class="lbl">Offseason cuts</span>
+          <p class="small muted">Players worth less than this share of their salary, and at least this many dollars under it, count as cuts: left out of trades, lineups and the cap.</p>
+          <div class="row"><label for="cutRatio" class="small">Under</label><input type="number" id="cutRatio" value="60" min="0" max="100" step="5" style="width:4.5rem"><span class="small">% of salary and</span><input type="number" id="cutGap" value="5" min="0" step="1" style="width:4.5rem"><span class="small">$ under</span></div>
+        </div>
         <div class="field"><span class="lbl">What matters most</span>
           <div class="slider"><label for="w-surplus">Surplus</label><input type="range" id="w-surplus" min="0" max="2" step="0.25" value="1"><output for="w-surplus">1</output></div>
           <div class="slider"><label for="w-keeper">Keeper value</label><input type="range" id="w-keeper" min="0" max="2" step="0.25" value="1"><output for="w-keeper">1</output></div>
@@ -156,7 +160,16 @@ details.how ul{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:colu
         <button type="button" class="btn" id="reset">Clear steering</button>
       </aside>
       <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+        <div class="row" style="gap:12px;align-items:end">
+          <div class="field"><label for="sortBy">Sort by</label><select id="sortBy">
+            <option value="score">Best match</option><option value="accept">Most likely accepted</option><option value="net">Your keeper surplus</option>
+            <option value="ptsFrom">Your points</option><option value="ptsTo">Their points</option><option value="salFreed">Salary you free</option><option value="salAdded">Salary you add</option></select></div>
+          <div class="field"><label for="fAccept">Show</label><select id="fAccept"><option value="all">All suggestions</option><option value="ask">Worth asking or better</option><option value="likely">Likely yes only</option></select></div>
+          <div class="field"><label for="fSize">Players</label><select id="fSize"><option value="all">Any size</option><option value="1">1-for-1</option><option value="multi">Multi-player</option></select></div>
+          <div class="field"><label for="fText">Contains player</label><input type="search" id="fText" placeholder="Name"></div>
+        </div>
         <div id="status" role="status">Loading…</div>
+        <div id="shown" class="small muted"></div>
         <div class="deals" id="deals"></div>
       </div>
     </div>
@@ -172,7 +185,8 @@ details.how ul{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:colu
           <div class="tscroll"><table id="slotTable"></table></div></div>
         <div style="display:flex;flex-direction:column;gap:8px;min-width:0"><h3>What this manager pays for</h3>
           <p class="small muted">How their buys priced against market (Last 10) for each player type, shrunk toward the league norm. +10% means they paid about 10% more than market for that type.</p>
-          <div class="tscroll"><table id="tasteTable"></table></div></div>
+          <div class="tscroll"><table id="tasteTable"></table></div>
+          <h3>Likely offseason cuts</h3><div id="cutList" class="small"></div></div>
       </div>
     </div>
   </section>
@@ -203,6 +217,8 @@ details.how ul{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:colu
         <li><b>Lineup points:</b> each team's best 2027 lineup (C, 1B, 2B, SS, 3B, MI, 5 OF, Util, 5 SP, 5 RP). Hitters count per game, starters per start under the 10-start weekly cap, empty time at replacement (4.6 pts/G, 22.2 pts/GS, 352 per RP).</li>
         <li><b>Cap:</b> each team must fit the players it would keep (positive keeper value or starters) under $400 and 40 players. A loan in $5 steps is added when that is the only problem.</li>
         <li><b>They'd accept:</b> points the partner gains, holes it fills, the upside of what they get (Steamer's 80th-percentile season), scarce positions and cheap control, weighted by what that manager has paid for, minus how far from even the surplus is.</li>
+        <li><b>Offseason cuts:</b> a player worth under 60% of his salary and at least $5 below it is treated as cut, since cuts are free before the keeper deadline. He's left out of trades, lineups and the cap. You can change both numbers in Steer.</li>
+        <li><b>Ceiling:</b> Steamer's 80th-percentile season in dollars. It only nudges the acceptance score (about 0.1 per $8 of upside) and never changes value.</li>
         <li><b>Not included yet:</b> prospects with no MLB stats who are missing from the December league export, and Ohtani.</li>
       </ul></details>
     </div>
@@ -210,7 +226,7 @@ details.how ul{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:colu
 </div>
 
 <script type="module">
-import { makeContext, search, evaluate, defaultSteer, SLOTS } from './engine.js';
+import { makeContext, search, evaluate, defaultSteer, CUT_DEFAULTS } from './engine.js';
 
 const $ = id => document.getElementById(id);
 const money = v => (v < 0 ? '−$' : '$') + Math.abs(v).toFixed(1);
@@ -282,10 +298,29 @@ function dealCard(e, i, withActions = true) {
   </article>`;
 }
 
+const SORTS = {
+  score: e => e.score, accept: e => e.accept, net: e => e.net.from, ptsFrom: e => e.pts.from,
+  ptsTo: e => e.pts.to, salFreed: e => -e.salary.from, salAdded: e => e.salary.from,
+};
+function visibleDeals() {
+  const fa = $('fAccept').value, fs = $('fSize').value, q = $('fText').value.trim().toLowerCase();
+  const key = SORTS[$('sortBy').value] || SORTS.score;
+  return state.results.map((e, i) => ({ e, i })).filter(({ e }) => {
+    if (fa === 'likely' && e.accept < 0.5) return false;
+    if (fa === 'ask' && e.accept < -0.3) return false;
+    const n = e.deal.give.length + e.deal.get.length;
+    if (fs === '1' && n !== 2) return false;
+    if (fs === 'multi' && n === 2) return false;
+    if (q && ![...e.deal.give, ...e.deal.get].some(id => ctx.byId.get(id).name.toLowerCase().includes(q))) return false;
+    return true;
+  }).sort((a, b) => key(b.e) - key(a.e));
+}
 function renderDeals() {
-  const r = state.results;
-  $('deals').innerHTML = r.length ? r.slice(0, 40).map((e, i) => dealCard(e, i)).join('')
-    : '<div class="empty">No deals match. Loosen a limit, clear a "must include", or try another mode.</div>';
+  const v = visibleDeals();
+  const shown = v.slice(0, 60);
+  $('shown').textContent = state.results.length ? `Showing ${shown.length} of ${v.length} matching` + (v.length < state.results.length ? ` (${state.results.length} before filters)` : '') : '';
+  $('deals').innerHTML = shown.length ? shown.map(({ e, i }) => dealCard(e, i)).join('')
+    : '<div class="empty">No deals match. Loosen a limit or filter, clear a "must include", or try another mode.</div>';
 }
 
 function renderChips() {
@@ -319,7 +354,7 @@ function run() {
     state.open = new Set();
     const ms = Math.round(performance.now() - t);
     const teams = new Set(state.results.map(e => e.deal.to)).size;
-    $('status').textContent = `${state.results.length} deals across ${teams} team${teams === 1 ? '' : 's'} · showing the top ${Math.min(40, state.results.length)} · ${ms} ms`;
+    $('status').textContent = `${state.results.length} deals across ${teams} team${teams === 1 ? '' : 's'} · ${ms} ms`;
     renderDeals(); renderChips();
     store('tf-ui', { runAs: opts.runAs, mode: state.mode, maxPerSide: opts.maxPerSide });
   }, 20);
@@ -348,6 +383,8 @@ function renderTeam() {
   $('tasteTable').innerHTML = `<thead><tr><th>Type</th><th class="n">Price vs market</th></tr></thead><tbody>` +
     Object.entries(labels).map(([k, l]) => { const v = (Math.exp(ta[k]) - 1) * 100; return `<tr><td>${l}</td><td class="n ${v > 2 ? 'pos-v' : v < -2 ? 'neg-v' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(0)}%</td></tr>`; }).join('') +
     `<tr><td class="muted">Buys used</td><td class="n muted">${ta.n}</td></tr></tbody>`;
+  const cuts = ctx.cuts[t] || [];
+  $('cutList').innerHTML = cuts.length ? cuts.slice().sort((a, b) => (a.trust - a.salary) - (b.trust - b.salary)).map(p => `${esc(p.name)} <span class="num muted">${money(p.salary)} salary, worth ${money(p.trust)}</span>`).join('<br>') : '<span class="muted">None under the current cut rule.</span>';
 }
 
 function renderCheckLists() {
@@ -410,6 +447,11 @@ function wire() {
     if (b.dataset.act === 'ban') { const key = ids.slice().sort().join(','); state.steer.bannedDeals = [...(state.steer.bannedDeals || []), key]; }
     run();
   });
+  ['sortBy', 'fAccept', 'fSize'].forEach(id => $(id).addEventListener('change', renderDeals));
+  $('fText').addEventListener('input', renderDeals);
+  const recut = () => { ctx = makeContext(data, { cutRatio: (Number($('cutRatio').value) || 0) / 100, cutGap: Number($('cutGap').value) || 0 });
+    fillPickPlayer(); renderTeam(); renderCheckLists(); run(); };
+  $('cutRatio').addEventListener('change', recut); $('cutGap').addEventListener('change', recut);
   $('teamPick').addEventListener('change', renderTeam);
   $('cA').addEventListener('change', renderCheckLists); $('cB').addEventListener('change', renderCheckLists);
   $('cGive').addEventListener('change', runCheck); $('cGet').addEventListener('change', runCheck); $('cLoan').addEventListener('change', runCheck);

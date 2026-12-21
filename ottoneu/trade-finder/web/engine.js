@@ -68,14 +68,22 @@ export function holes(byTeam, s) {
   return { holes: out, lines, median: med };
 }
 
-export function makeContext(data) {
+export const CUT_DEFAULTS = { cutGap: 5, cutRatio: 0.6 };
+
+// Offseason cut: worth $cutGap+ less than salary AND worth under cutRatio of salary.
+export function isCut(p, rule = CUT_DEFAULTS) {
+  return p.trust - p.salary <= -rule.cutGap && p.trust < rule.cutRatio * p.salary;
+}
+
+export function makeContext(data, rule = {}) {
   const s = data.settings;
+  const cutRule = { ...CUT_DEFAULTS, ...rule };
   const byId = new Map(data.players.map(p => [p.id, p]));
-  const byTeam = {};
-  for (const t of Object.keys(data.teams)) byTeam[t] = [];
-  for (const p of data.players) if (byTeam[p.team]) byTeam[p.team].push(p);
+  const byTeam = {}, cuts = {};
+  for (const t of Object.keys(data.teams)) { byTeam[t] = []; cuts[t] = []; }
+  for (const p of data.players) if (byTeam[p.team]) (isCut(p, cutRule) ? cuts : byTeam)[p.team].push(p);
   const h = holes(byTeam, s);
-  return { s, data, byId, byTeam, teams: data.teams, holes: h.holes, base: h.lines, median: h.median };
+  return { s, data, byId, byTeam, cuts, cutRule, teams: data.teams, holes: h.holes, base: h.lines, median: h.median };
 }
 
 export function applyTrade(byTeam, deal) {
@@ -91,7 +99,7 @@ function appeal(p, taste) {
     sp: p.role === 'SP' ? 1 : 0, vet: p.age >= 31 ? 1 : 0, cheap: p.salary <= 5 ? 1 : 0,
   };
   const tasteDot = taste ? Object.keys(feats).reduce((t, k) => t + (taste[k] || 0) * feats[k], 0) : 0;
-  const base = (p.ceiling - p.trust) / 10 + (p.pos.some(x => SCARCE.has(x)) ? 0.3 : 0) + (p.salary <= 5 && p.age < 27 ? 0.3 : 0);
+  const base = (p.ceiling - p.trust) / 40 + (p.pos.some(x => SCARCE.has(x)) ? 0.3 : 0) + (p.salary <= 5 && p.age < 27 ? 0.3 : 0);
   return base * (1 + tasteDot);
 }
 
@@ -105,6 +113,7 @@ export function evaluate(deal, ctx) {
   if (deal.give.some(id => deal.get.includes(id))) reasons.push('player on both sides');
   if (new Set(deal.give).size !== deal.give.length || new Set(deal.get).size !== deal.get.length) reasons.push('player listed twice');
   if (give.some(p => !p || p.team !== deal.from) || get.some(p => !p || p.team !== deal.to)) reasons.push('player not on that team');
+  else if ([...give, ...get].some(p => !ctx.byTeam[p.team].includes(p))) reasons.push('includes a player who should be cut');
   if (!give.length || !get.length) reasons.push('empty side');
   if (reasons.length) return { ok: false, reasons, deal };
   const loan = deal.loan || 0;
@@ -127,7 +136,7 @@ export function evaluate(deal, ctx) {
   const why = [];
   if (filled.length) why.push(`fills their ${filled.join('/')} hole`);
   const star = give.slice().sort((a, b) => (b.ceiling - b.trust) - (a.ceiling - a.trust))[0];
-  if (star && star.ceiling - star.trust >= 5) why.push(`high-ceiling ${star.name}`);
+  if (star && star.ceiling - star.trust >= 10) why.push(`high-ceiling ${star.name}`);
   else if (give.some(p => p.salary <= 5 && p.age < 27)) why.push('cheap control');
   if (ptsTo > 0) why.push(`+${Math.round(ptsTo)} pts for them`);
   return {

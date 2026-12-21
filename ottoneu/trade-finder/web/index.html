@@ -148,7 +148,7 @@ details.how ul{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:colu
         <div class="field"><label for="maxGive">Max value you give ($)</label><input type="number" id="maxGive" placeholder="e.g. 40" step="1"></div>
         <div class="field"><span class="lbl">Offseason cuts</span>
           <p class="small muted">Players worth less than this share of their salary, and at least this many dollars under it, count as cuts: left out of trades, lineups and the cap.</p>
-          <div class="row"><label for="cutRatio" class="small">Under</label><input type="number" id="cutRatio" value="60" min="0" max="100" step="5" style="width:4.5rem"><span class="small">% of salary and</span><input type="number" id="cutGap" value="5" min="0" step="1" style="width:4.5rem"><span class="small">$ under</span></div>
+          <div class="row"><label for="cutRatio" class="small">Under</label><input type="number" id="cutRatio" value="65" min="0" max="100" step="5" style="width:4.5rem"><span class="small">% of salary and</span><input type="number" id="cutGap" value="5" min="0" step="1" style="width:4.5rem"><span class="small">$ under</span></div>
         </div>
         <div class="field"><span class="lbl">What matters most</span>
           <div class="slider"><label for="w-surplus">Surplus</label><input type="range" id="w-surplus" min="0" max="2" step="0.25" value="1"><output for="w-surplus">1</output></div>
@@ -217,7 +217,7 @@ details.how ul{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:colu
         <li><b>Lineup points:</b> each team's best 2027 lineup (C, 1B, 2B, SS, 3B, MI, 5 OF, Util, 5 SP, 5 RP). Hitters count per game, starters per start under the 10-start weekly cap, empty time at replacement (4.6 pts/G, 22.2 pts/GS, 352 per RP).</li>
         <li><b>Cap:</b> each team must fit the players it would keep (positive keeper value or starters) under $400 and 40 players. A loan in $5 steps is added when that is the only problem.</li>
         <li><b>They'd accept:</b> points the partner gains, holes it fills, the upside of what they get (Steamer's 80th-percentile season), scarce positions and cheap control, weighted by what that manager has paid for, minus how far from even the surplus is.</li>
-        <li><b>Offseason cuts:</b> a player worth under 60% of his salary and at least $5 below it is treated as cut, since cuts are free before the keeper deadline. He's left out of trades, lineups and the cap. You can change both numbers in Steer.</li>
+        <li><b>Offseason cuts:</b> a player worth under 65% of his salary and at least $5 below it is treated as cut, since cuts are free before the keeper deadline. He's left out of trades, lineups and the cap. You can change both numbers in Steer.</li>
         <li><b>Ceiling:</b> Steamer's 80th-percentile season in dollars. It only nudges the acceptance score (about 0.1 per $8 of upside) and never changes value.</li>
         <li><b>Not included yet:</b> prospects with no MLB stats who are missing from the December league export, and Ohtani.</li>
       </ul></details>

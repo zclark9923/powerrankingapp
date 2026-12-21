@@ -68,7 +68,7 @@ export function holes(byTeam, s) {
   return { holes: out, lines, median: med };
 }
 
-export const CUT_DEFAULTS = { cutGap: 5, cutRatio: 0.6 };
+export const CUT_DEFAULTS = { cutGap: 5, cutRatio: 0.65 };
 
 // Offseason cut: worth $cutGap+ less than salary AND worth under cutRatio of salary.
 export function isCut(p, rule = CUT_DEFAULTS) {

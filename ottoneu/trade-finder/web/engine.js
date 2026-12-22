@@ -132,7 +132,7 @@ export function evaluate(deal, ctx) {
   const filled = toHoles.filter(k => perSlot(lt.bySlot, k) > perSlot(ctx.base[deal.to].bySlot, k) + 1);
   const taste = ctx.teams[deal.to]?.taste;
   const appealNet = sum(give, p => appeal(p, taste)) - sum(get, p => appeal(p, taste));
-  const accept = 1.0 * ptsTo / 100 + 0.5 * filled.length + 0.5 * appealNet - 1.0 * Math.abs(netFrom) / band;
+  const accept = 1.0 * ptsTo / 100 + 0.5 * filled.length + 0.5 * appealNet - 1.0 * Math.max(0, netFrom) / band; // only a gap against the partner lowers it
   const why = [];
   if (filled.length) why.push(`fills their ${filled.join('/')} hole`);
   const star = give.slice().sort((a, b) => (b.ceiling - b.trust) - (a.ceiling - a.trust))[0];

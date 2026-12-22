@@ -108,3 +108,15 @@ test('ceiling counts modestly in acceptance', () => {
   };
   assert.ok(mk(35) - mk(15) <= 0.35, `+$20 of ceiling moved accept by ${mk(35) - mk(15)}`);
 });
+
+test('a gap in the partner\'s favor does not lower their acceptance', () => {
+  const mk = (gk, hk) => {
+    const g = P({ team: 'A', trust: 15, ceiling: 15, salary: 10, keeper: gk, ptsG: 5, g: 150, age: 29 });
+    const h = P({ team: 'B', trust: 15, ceiling: 15, salary: 10, keeper: hk, ptsG: 5, g: 150, age: 29 });
+    const ctx = makeContext(league([g, h]));
+    return evaluate({ from: 'A', to: 'B', give: [g.id], get: [h.id], loan: 0 }, ctx).accept;
+  };
+  const even = mk(5, 5), theyGain = mk(8, 5), theyLose = mk(2, 5);
+  assert.ok(theyGain >= even, `they gain: ${theyGain} vs even ${even}`);
+  assert.ok(theyLose < even);
+});
